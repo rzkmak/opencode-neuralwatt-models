@@ -1,0 +1,26 @@
+{
+  "name": "opencode-neuralwatt-models",
+  "version": "0.1.0",
+  "description": "OpenCode 2 server plugin that syncs NeuralWatt's live /v1/models catalog into the neuralwatt provider",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0"
+  }
+}
