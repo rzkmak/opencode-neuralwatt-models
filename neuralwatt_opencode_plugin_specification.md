@@ -112,7 +112,7 @@ OpenCode 2 supports three loading mechanisms for this plugin:
      ]
    }
    ```
-3. **Published npm / Git package:** Install via `opencode plugin add opencode-neuralwatt-models@latest` or `opencode plugin add github:<owner>/opencode-neuralwatt-models#main`.
+3. **Published npm / Git package:** Install via `opencode plugin add opencode-neuralwatt-models@latest` or `opencode plugin add github:<owner>/opencode-neuralwatt-models#master`.
 
 ---
 

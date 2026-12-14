@@ -36,7 +36,7 @@ Harden the package for npm/Git and local directory installation in OpenCode 2, d
 1. **What it does:** Live NeuralWatt catalog sync (`-flex`, `-speed`, preview models, reasoning effort variants, `limit.input`/`limit.output`) with Local-Wins merge.
 2. **Requirements:** OpenCode 2.x (`>= 2.5.0`).
 3. **Installation:**
-   - Option A: `opencode plugin add opencode-neuralwatt-models@latest` (or `github:<owner>/opencode-neuralwatt-models#main`).
+   - Option A: `opencode plugin add opencode-neuralwatt-models@latest` (or `github:<owner>/opencode-neuralwatt-models#master`).
    - Option B: Local directory in `~/.config/opencode/plugins/neuralwatt-models/` (auto-discovered).
    - Option C: Explicit local directory in `opencode.jsonc` — explicitly warn that `"package"` must point to the **directory**, never `index.ts`.
 4. **Configuration (`opencode.jsonc`):** Full example + options table matching Section 8 of the master spec.
