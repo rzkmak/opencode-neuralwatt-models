@@ -46,7 +46,7 @@ function createDefaultLogger(): Logger {
 async function readProviderConfigApiKey(ctx: Plugin.Context): Promise<string | undefined> {
   try {
     const provider = await ctx.provider.get({ providerID: "neuralwatt" })
-    const apiKey = (provider as { settings?: { apiKey?: unknown } } | undefined)?.settings?.apiKey
+    const apiKey = provider?.data?.settings?.apiKey
     return typeof apiKey === "string" && apiKey.trim().length > 0 ? apiKey : undefined
   } catch {
     return undefined
@@ -81,12 +81,12 @@ export function createNeuralwattPlugin(deps: NeuralwattPluginDeps = {}): Plugin.
           }),
         onSnapshotUpdated: async (snapshot) => {
           if (shutdownController.signal.aborted) return
-          state.models = mapNeuralwattCatalog(snapshot.models, options, providerID)
           try {
+            state.models = mapNeuralwattCatalog(snapshot.models, options, providerID)
             await ctx.provider.reload()
           } catch (error) {
             if (!shutdownController.signal.aborted) {
-              logger.warn("Failed to reload OpenCode provider registry after NeuralWatt sync", {
+              logger.warn("Failed to update OpenCode provider registry after NeuralWatt sync", {
                 reason: error instanceof Error ? error.message : String(error),
               })
             }
@@ -96,9 +96,14 @@ export function createNeuralwattPlugin(deps: NeuralwattPluginDeps = {}): Plugin.
         now,
       })
 
+      let needsBackgroundRevalidate = false
       try {
-        const initial = await syncEngine.initialize(shutdownController.signal)
+        const initial = await syncEngine.initialize(shutdownController.signal, {
+          deferBackgroundRefresh: true,
+        })
         state.models = mapNeuralwattCatalog(initial.models, options, providerID)
+        needsBackgroundRevalidate =
+          initial.source === "cache-stale" && options.staleWhileRevalidate
       } catch (error) {
         logger.warn("NeuralWatt catalog startup initialization failed; proceeding fail-open", {
           reason: error instanceof Error ? error.message : String(error),
@@ -108,6 +113,16 @@ export function createNeuralwattPlugin(deps: NeuralwattPluginDeps = {}): Plugin.
       await ctx.provider.transform((editor) => {
         applyNeuralwattProviderTransform(editor, state.models, options)
       })
+
+      if (needsBackgroundRevalidate && !shutdownController.signal.aborted) {
+        void syncEngine.refresh({ force: true }).catch((error) => {
+          if (!shutdownController.signal.aborted) {
+            logger.warn("Background NeuralWatt catalog revalidation failed", {
+              reason: error instanceof Error ? error.message : String(error),
+            })
+          }
+        })
+      }
 
       void (async () => {
         try {
@@ -149,7 +164,13 @@ export function createNeuralwattPlugin(deps: NeuralwattPluginDeps = {}): Plugin.
       let timer: ReturnType<typeof setInterval> | undefined
       if (options.refreshIntervalSeconds > 0) {
         timer = setInterval(() => {
-          void syncEngine.refresh({ force: true })
+          void syncEngine.refresh({ force: true }).catch((error) => {
+            if (!shutdownController.signal.aborted) {
+              logger.warn("Periodic NeuralWatt catalog refresh failed", {
+                reason: error instanceof Error ? error.message : String(error),
+              })
+            }
+          })
         }, options.refreshIntervalSeconds * 1000)
         timer.unref?.()
       }

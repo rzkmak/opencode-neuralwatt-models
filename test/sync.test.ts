@@ -394,4 +394,109 @@ describe("CatalogSyncEngine", () => {
 
     assert.equal(callbackCount, 0)
   })
+
+  it("aborts and re-fetches when same-account token rotates in place or force: true arrives during force: false", async () => {
+    const { logger } = createMockLogger()
+
+    // Part A: same accountKey ("cred:1"), token rotates mid-flight
+    let activeAuth: ResolvedAuth = { token: "t1-old", accountKey: "cred:1", scope: "authenticated" }
+    const seenTokens: string[] = []
+    let firstStartedResolve!: () => void
+    const firstStarted = new Promise<void>((resolve) => {
+      firstStartedResolve = resolve
+    })
+
+    const engineA = new CatalogSyncEngine({
+      options: DEFAULT_OPTIONS,
+      cache: new CatalogCache(createMemoryStorage(), logger),
+      resolveAuth: async () => activeAuth,
+      fetchModels: async (input) => {
+        seenTokens.push(input.token ?? "")
+        if (input.token === "t1-old") {
+          firstStartedResolve()
+          return new Promise<FetchModelsResult>((resolve) => {
+            input.signal?.addEventListener("abort", () => {
+              resolve({ status: "error", reason: "aborted", message: "aborted" })
+            })
+          })
+        }
+        return {
+          status: "ok",
+          models: [{ id: "rotated-preview", object: "model" }],
+          scope: "authenticated",
+        }
+      },
+      onSnapshotUpdated: () => {},
+      logger,
+    })
+
+    const r1 = engineA.refresh({ force: true })
+    await firstStarted
+    activeAuth = { token: "t1-new", accountKey: "cred:1", scope: "authenticated" }
+    const r2 = engineA.refresh({ force: true })
+    await Promise.all([r1, r2])
+
+    assert.deepEqual(seenTokens, ["t1-old", "t1-new"])
+    assert.equal(engineA.getSnapshot().models[0]?.id, "rotated-preview")
+
+    // Part B: force: true arrives while force: false (fresh cache read) is in flight
+    const now = 1_000_000
+    let releaseRead!: () => void
+    const readGate = new Promise<void>((resolve) => {
+      releaseRead = resolve
+    })
+    let readStartedResolve!: () => void
+    const readStarted = new Promise<void>((resolve) => {
+      readStartedResolve = resolve
+    })
+    const baseStorage = createMemoryStorage()
+    const baseCache = new CatalogCache(baseStorage, logger, () => now)
+    await baseCache.write("cred:1", {
+      schemaVersion: 1,
+      fetchedAt: now,
+      scope: "authenticated",
+      data: [{ id: "cached-model", object: "model" }],
+    })
+
+    let readCount = 0
+    const gatedStorage: StorageBackend = {
+      async get(key) {
+        readCount++
+        if (readCount === 1) {
+          readStartedResolve()
+          await readGate
+        }
+        return baseStorage.get(key)
+      },
+      set: (key, value) => baseStorage.set(key, value),
+      remove: (key) => baseStorage.remove(key),
+    }
+
+    let fetchCount = 0
+    const engineB = new CatalogSyncEngine({
+      options: DEFAULT_OPTIONS,
+      cache: new CatalogCache(gatedStorage, logger, () => now),
+      resolveAuth: async () => ({ token: "t1", accountKey: "cred:1", scope: "authenticated" }),
+      fetchModels: async () => {
+        fetchCount++
+        return {
+          status: "ok",
+          models: [{ id: "forced-fresh-model", object: "model" }],
+          scope: "authenticated",
+        }
+      },
+      onSnapshotUpdated: () => {},
+      logger,
+      now: () => now,
+    })
+
+    const nonForced = engineB.refresh({ force: false })
+    await readStarted
+    const forced = engineB.refresh({ force: true })
+    releaseRead()
+    await Promise.all([nonForced, forced])
+
+    assert.equal(fetchCount, 1)
+    assert.equal(engineB.getSnapshot().models[0]?.id, "forced-fresh-model")
+  })
 })

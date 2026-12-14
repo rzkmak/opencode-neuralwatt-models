@@ -43,6 +43,8 @@ export class CatalogSyncEngine {
   #inFlight?: Promise<void>
   #inFlightController?: AbortController
   #inFlightAccountKey?: string
+  #inFlightToken?: string
+  #inFlightForce = false
   #pendingRefresh = false
   #pendingForce = false
 
@@ -55,7 +57,10 @@ export class CatalogSyncEngine {
     return this.#snapshot
   }
 
-  async initialize(shutdownSignal?: AbortSignal): Promise<SyncSnapshot> {
+  async initialize(
+    shutdownSignal?: AbortSignal,
+    opts: { readonly deferBackgroundRefresh?: boolean } = {},
+  ): Promise<SyncSnapshot> {
     this.#shutdownSignal = shutdownSignal
     if (shutdownSignal?.aborted) {
       return this.#snapshot
@@ -83,10 +88,12 @@ export class CatalogSyncEngine {
         ...(cached.entry.etag ? { etag: cached.entry.etag } : {}),
         source: "cache-stale",
       }
-      // Trigger non-blocking background refresh
-      void this.refresh({ force: true }).catch(() => {
-        // Errors are already logged inside refresh
-      })
+      if (!opts.deferBackgroundRefresh) {
+        // Trigger non-blocking background refresh
+        void this.refresh({ force: true }).catch(() => {
+          // Errors are already logged inside refresh
+        })
+      }
       return this.#snapshot
     }
 
@@ -107,11 +114,17 @@ export class CatalogSyncEngine {
     const auth = await this.#deps.resolveAuth()
 
     if (this.#inFlight) {
-      if (auth.accountKey !== this.#inFlightAccountKey) {
-        // Account switched mid-flight: cancel stale request and schedule follow-up
+      const credentialsChanged =
+        auth.accountKey !== this.#inFlightAccountKey || auth.token !== this.#inFlightToken
+      if (credentialsChanged) {
+        // Account switched or token rotated mid-flight: cancel stale request and schedule follow-up
         this.#pendingRefresh = true
         this.#pendingForce = this.#pendingForce || force
         this.#inFlightController?.abort()
+      } else if (force && !this.#inFlightForce) {
+        // A forced refresh arrived while a non-forced refresh is in flight: ensure one follow-up runs
+        this.#pendingRefresh = true
+        this.#pendingForce = true
       }
       return this.#inFlight
     }
@@ -120,6 +133,8 @@ export class CatalogSyncEngine {
       this.#inFlight = undefined
       this.#inFlightController = undefined
       this.#inFlightAccountKey = undefined
+      this.#inFlightToken = undefined
+      this.#inFlightForce = false
     })
 
     return this.#inFlight
@@ -133,6 +148,8 @@ export class CatalogSyncEngine {
       const controller = new AbortController()
       this.#inFlightController = controller
       this.#inFlightAccountKey = auth.accountKey
+      this.#inFlightToken = auth.token
+      this.#inFlightForce = force
 
       const combinedSignal = this.#shutdownSignal
         ? AbortSignal.any([this.#shutdownSignal, controller.signal])

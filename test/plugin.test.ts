@@ -63,6 +63,7 @@ function createMockContext(opts: {
   options?: Record<string, unknown>
   initialModels?: Model.Info[]
   activeCredential?: { id: string; key: string }
+  providerConfigApiKey?: string
   initialStorage?: Record<string, unknown>
 }) {
   const providerID = Provider.ID.make("neuralwatt")
@@ -72,6 +73,7 @@ function createMockContext(opts: {
   let transformCallback: ((editor: ProviderEditor) => void) | undefined
   let reloadCount = 0
   let currentModels = new Map<string, Model.Info>()
+  const lifecycleOrder: string[] = []
 
   const runTransform = () => {
     const records = new Map<string, { provider: Provider.Info; models: Map<string, Model.Info> }>()
@@ -145,14 +147,23 @@ function createMockContext(opts: {
     },
     provider: {
       async get() {
-        return undefined
+        if (!opts.providerConfigApiKey) return undefined
+        return {
+          location: { directory: "/mock" },
+          data: {
+            ...Provider.Info.empty(providerID),
+            settings: { apiKey: opts.providerConfigApiKey },
+          },
+        }
       },
       async transform(cb: (editor: ProviderEditor) => void) {
+        lifecycleOrder.push("transform")
         transformCallback = cb
         runTransform()
         return { async dispose() {} }
       },
       async reload() {
+        lifecycleOrder.push("reload")
         reloadCount++
         runTransform()
       },
@@ -176,6 +187,9 @@ function createMockContext(opts: {
     },
     get models() {
       return currentModels
+    },
+    get lifecycleOrder() {
+      return lifecycleOrder
     },
   }
 }
@@ -332,5 +346,120 @@ describe("createNeuralwattPlugin lifecycle", () => {
     const cleanup = await plugin.setup(mock.ctx)
     assert.equal(mock.models.get("qwen-3.8-27b"), sentinel)
     await cleanup?.()
+  })
+
+  it("reads providers.neuralwatt.settings.apiKey from ProviderGetOutput.data", async () => {
+    const secret = "nw-provider-config-key"
+    const mock = createMockContext({
+      options: { refreshIntervalSeconds: 0 },
+      providerConfigApiKey: secret,
+    })
+
+    let seenAuthHeader: string | undefined
+    const plugin = createNeuralwattPlugin({
+      logger: silentLogger,
+      env: {},
+      fetchImpl: async (_url, init) => {
+        seenAuthHeader = ((init?.headers ?? {}) as Record<string, string>).Authorization
+        return new Response(
+          JSON.stringify({
+            object: "list",
+            scope: "authenticated",
+            data: [{ id: "config-key-preview", object: "model" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        )
+      },
+    })
+
+    const cleanup = await plugin.setup(mock.ctx)
+    assert.equal(seenAuthHeader, `Bearer ${secret}`)
+    assert.ok(mock.models.has("config-key-preview"))
+    const cfgCacheKey = Array.from(mock.storageMap.keys()).find((k) => k.startsWith("models/v1/cfg:"))
+    assert.ok(cfgCacheKey, "expected cache entry keyed under models/v1/cfg:<hash>")
+    assert.equal(cfgCacheKey.includes(secret), false)
+    await cleanup?.()
+  })
+
+  it("registers provider transform before running SWR background refresh and reload", async () => {
+    const now = 5_000_000
+    const mock = createMockContext({
+      options: { refreshIntervalSeconds: 0, staleWhileRevalidate: true },
+      activeCredential: { id: "cred_1", key: "nw-key-1" },
+      initialStorage: {
+        "models/v1/cred:cred_1": {
+          schemaVersion: 1,
+          fetchedAt: now - 4_000_000, // expired (> 1h)
+          scope: "authenticated",
+          data: [{ id: "stale-model", object: "model" }],
+        },
+      },
+    })
+
+    const plugin = createNeuralwattPlugin({
+      logger: silentLogger,
+      env: {},
+      now: () => now,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            object: "list",
+            scope: "authenticated",
+            data: [{ id: "fresh-swr-model", object: "model" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    })
+
+    const cleanup = await plugin.setup(mock.ctx)
+    await new Promise((r) => setTimeout(r, 30))
+
+    assert.deepEqual(mock.lifecycleOrder, ["transform", "reload"])
+    assert.ok(mock.models.has("fresh-swr-model"))
+    assert.equal(mock.models.has("stale-model"), false)
+    await cleanup?.()
+  })
+
+  it("guards periodic refresh timer against unexpected errors and stops on cleanup", async () => {
+    const warnings: Array<{ message: string; meta?: Record<string, unknown> }> = []
+    const logger: Logger = {
+      info() {},
+      warn(message, meta) {
+        warnings.push({ message, meta })
+      },
+      debug() {},
+    }
+
+    const mock = createMockContext({
+      options: { refreshIntervalSeconds: 0.03 },
+      activeCredential: { id: "cred_1", key: "nw-key-1" },
+    })
+
+    let fetchCount = 0
+    const plugin = createNeuralwattPlugin({
+      logger,
+      env: {},
+      fetchImpl: async () => {
+        fetchCount++
+        return new Response(
+          JSON.stringify({
+            object: "list",
+            scope: "authenticated",
+            data: [{ id: `model-v${fetchCount}`, object: "model" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        )
+      },
+    })
+
+    const cleanup = await plugin.setup(mock.ctx)
+    await new Promise((r) => setTimeout(r, 80))
+    assert.ok(fetchCount >= 2, `expected timer refresh to fire, got ${fetchCount} fetches`)
+    assert.equal(warnings.length, 0)
+
+    await cleanup?.()
+    const countAfterCleanup = fetchCount
+    await new Promise((r) => setTimeout(r, 80))
+    assert.equal(fetchCount, countAfterCleanup)
   })
 })

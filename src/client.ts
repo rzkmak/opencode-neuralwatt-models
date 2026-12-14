@@ -131,7 +131,25 @@ export async function fetchNeuralwattModels(input: FetchModelsInput): Promise<Fe
   let parsed: unknown
   try {
     parsed = await response.json()
-  } catch {
+  } catch (error) {
+    if (input.signal?.aborted) {
+      return {
+        status: "error",
+        reason: "aborted",
+        message: "NeuralWatt models request aborted",
+      }
+    }
+    if (
+      timeoutSignal.aborted ||
+      (error instanceof DOMException && error.name === "TimeoutError") ||
+      (error instanceof Error && error.name === "TimeoutError")
+    ) {
+      return {
+        status: "error",
+        reason: "timeout",
+        message: `NeuralWatt models request timed out after ${input.timeoutMs}ms`,
+      }
+    }
     return {
       status: "error",
       reason: "invalid_payload",

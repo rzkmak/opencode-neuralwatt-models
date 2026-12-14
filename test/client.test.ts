@@ -145,4 +145,47 @@ describe("fetchNeuralwattModels", () => {
     assert.equal(missingData.status, "error")
     assert.equal(missingData.reason, "invalid_payload")
   })
+
+  it("classifies body-read timeout and caller abort during response.json() accurately", async () => {
+    const slowBodyTimeout = await fetchNeuralwattModels({
+      baseUrl: "https://api.neuralwatt.com/v1/models",
+      timeoutMs: 80,
+      fetchImpl: async (_url, init) =>
+        ({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: () =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener("abort", () => {
+                reject(init.signal?.reason ?? new DOMException("Timed out", "TimeoutError"))
+              })
+            }),
+        }) as unknown as Response,
+    })
+    assert.equal(slowBodyTimeout.status, "error")
+    assert.equal(slowBodyTimeout.reason, "timeout")
+
+    const controller = new AbortController()
+    const slowBodyAbort = await fetchNeuralwattModels({
+      baseUrl: "https://api.neuralwatt.com/v1/models",
+      timeoutMs: 5000,
+      signal: controller.signal,
+      fetchImpl: async (_url, init) =>
+        ({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: () =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener("abort", () => {
+                reject(new DOMException("Aborted", "AbortError"))
+              })
+              controller.abort()
+            }),
+        }) as unknown as Response,
+    })
+    assert.equal(slowBodyAbort.status, "error")
+    assert.equal(slowBodyAbort.reason, "aborted")
+  })
 })
