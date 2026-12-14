@@ -2,6 +2,15 @@
 
 An **OpenCode 2** server plugin (`id: "neuralwatt.models"`) that synchronizes NeuralWatt's live `/v1/models` catalog into OpenCode's `neuralwatt` provider with **Local-Wins** merge semantics.
 
+## Why This Plugin?
+
+OpenCode populates built-in providers from the static `models.dev` catalog, which creates two major gaps for NeuralWatt users:
+
+- **Delayed access to latest & preview models:** `models.dev` typically does not include NeuralWatt's **preview** models (especially account-gated previews) and lags behind new releases, leaving a delay between when models go live on NeuralWatt and when they become usable in OpenCode.
+- **Generic discovery cannot differentiate NeuralWatt's model tiers:** A generic OpenAI-compatible `/v1/models` integration cannot tell apart standard models, discounted **`-flex`** and **`-speed`** tiers, account-gated **preview** models, or non-chat decision endpoints (`bison-1`, `mammoth-1`, `nw-decision`)—nor does it map NeuralWatt's per-model reasoning effort controls, prompt/output token limits, or pricing metadata.
+
+This plugin queries NeuralWatt's live `/v1/models` API directly using your OpenCode `neuralwatt` credential so newly released, preview, `-flex`, and `-speed` models appear immediately with accurate metadata.
+
 ## What It Does
 
 - **Live Catalog Sync:** Discovers standard, preview, `-flex`, and `-speed` chat models directly from `GET https://api.neuralwatt.com/v1/models` (excluding non-chat decision models such as `bison-1`, `mammoth-1`, and `nw-decision`).
