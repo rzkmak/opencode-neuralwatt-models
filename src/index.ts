@@ -64,16 +64,47 @@ export function createNeuralwattPlugin(deps: NeuralwattPluginDeps = {}): Plugin.
       const providerID = Provider.ID.make("neuralwatt")
       const state: { models: Model.Info[] } = { models: [] }
 
+      let lastFallbackLogState: string | undefined
+      let loggedFallbackInCall = false
+      const authLogger: Logger = {
+        info(message, meta) {
+          loggedFallbackInCall = true
+          const stateKey = `info:${String(meta?.source ?? "")}:${String(meta?.accountKey ?? "")}`
+          if (stateKey === lastFallbackLogState) return
+          lastFallbackLogState = stateKey
+          logger.info?.(message, meta)
+        },
+        warn(message, meta) {
+          if (meta?.source === "public") {
+            loggedFallbackInCall = true
+            const stateKey = "warn:public"
+            if (stateKey === lastFallbackLogState) return
+            lastFallbackLogState = stateKey
+          }
+          logger.warn(message, meta)
+        },
+        debug(message, meta) {
+          logger.debug?.(message, meta)
+        },
+      }
+
       const cache = new CatalogCache(ctx.storage, logger, now)
       const syncEngine = new CatalogSyncEngine({
         options,
         cache,
-        resolveAuth: async () =>
-          resolveNeuralwattAuth(ctx.integration, {
+        resolveAuth: async () => {
+          loggedFallbackInCall = false
+          const auth = await resolveNeuralwattAuth(ctx.integration, {
             env: deps.env,
             providerApiKey: await readProviderConfigApiKey(ctx),
-            logger,
-          }),
+            logger: authLogger,
+          })
+          // Reset fallback log deduplication once an integration connection is active
+          if (!loggedFallbackInCall && auth.scope === "authenticated") {
+            lastFallbackLogState = undefined
+          }
+          return auth
+        },
         fetchModels: (input) =>
           fetchNeuralwattModels({
             ...input,

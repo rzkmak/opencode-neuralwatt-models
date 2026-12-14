@@ -22,7 +22,7 @@ An **OpenCode 2** server plugin (`id: "neuralwatt.models"`) that synchronizes Ne
 ```bash
 opencode plugin add opencode-neuralwatt-models@latest
 # or directly from GitHub:
-opencode plugin add github:<owner>/opencode-neuralwatt-models#master
+opencode plugin add github:rzkmak/opencode-neuralwatt-models#master
 ```
 
 ### Option B: Auto-Discovered Local Plugin Directory

@@ -180,8 +180,9 @@ Resolve the active connection and Bearer token in strict precedence order:
    - `credential?.type === "key"` → `credential.key`
    - `credential?.type === "oauth"` → `credential.access`
    - If `connection?.type === "env"` and `resolve(connection)` does not return a key, read `process.env[connection.name]`.
-2. **Environment Variable Fallback:** If no active integration credential yielded a token, read `process.env.NEURALWATT_API_KEY` (trimmed, non-empty).
-3. **Unauthenticated Fallback:** If no token is available, log a single warning noting that account-gated Preview models will not be unlocked, and still query `/v1/models` without an `Authorization` header (retrieves the public catalog including `-flex` models).
+2. **Provider Config Fallback:** If no active integration credential yielded a token, check `providers.neuralwatt.settings.apiKey` via `ctx.provider.get({ providerID: "neuralwatt" })` (`provider.data?.settings?.apiKey`, trimmed, non-empty).
+3. **Environment Variable Fallback:** If neither integration nor provider config yielded a token, read `process.env.NEURALWATT_API_KEY` (trimmed, non-empty).
+4. **Unauthenticated Fallback:** If no token is available, log a single warning once per unauthenticated state noting that account-gated Preview models will not be unlocked, and still query `/v1/models` without an `Authorization` header (retrieves the public catalog including `-flex` models).
 
 ### 4.2 Account Cache Key Isolation
 
@@ -190,6 +191,7 @@ To prevent leaking private preview models between accounts and to force immediat
 | Auth Source | Cache Key Suffix | Expected Scope |
 | --- | --- | --- |
 | `connection.type === "credential"` | `cred:${connection.id}` | `"authenticated"` |
+| `providers.neuralwatt.settings.apiKey` | `cfg:${sha256Hex(token).slice(0, 16)}` | `"authenticated"` |
 | `connection.type === "env"` or `NEURALWATT_API_KEY` | `env:${sha256Hex(token).slice(0, 16)}` | `"authenticated"` |
 | Unauthenticated | `public` | `"public"` |
 
@@ -215,6 +217,10 @@ void (async () => {
     if (event.type === "models-dev.refreshed") {
       // Re-run provider transform so newly updated models.dev entries remain respected
       await ctx.provider.reload()
+      continue
+    }
+    if (event.type === "integration.updated") {
+      await refresh({ force: false })
       continue
     }
     await refresh({ force: true })

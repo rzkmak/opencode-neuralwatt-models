@@ -462,4 +462,65 @@ describe("createNeuralwattPlugin lifecycle", () => {
     await new Promise((r) => setTimeout(r, 80))
     assert.equal(fetchCount, countAfterCleanup)
   })
+
+  it("logs unauthenticated fallback warning once per unauthenticated state across repeated refreshes", async () => {
+    const warnings: Array<{ message: string; meta?: Record<string, unknown> }> = []
+    const logger: Logger = {
+      info() {},
+      warn(message, meta) {
+        warnings.push({ message, meta })
+      },
+      debug() {},
+    }
+
+    const mock = createMockContext({
+      options: { refreshIntervalSeconds: 0 },
+    })
+
+    const plugin = createNeuralwattPlugin({
+      logger,
+      env: {},
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            object: "list",
+            scope: "public",
+            data: [{ id: "public-model", object: "model" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    })
+
+    const cleanup = await plugin.setup(mock.ctx)
+    const publicWarnings = () => warnings.filter((w) => w.meta?.source === "public")
+    assert.equal(publicWarnings().length, 1)
+
+    // Repeated refreshes while still unauthenticated must not spam additional warnings
+    mock.eventBus.emit({ type: "integration.updated", data: {} })
+    mock.eventBus.emit({
+      type: "credential.switched",
+      data: { integrationID: "neuralwatt", credentialID: null },
+    })
+    await new Promise((r) => setTimeout(r, 30))
+    assert.equal(publicWarnings().length, 1)
+
+    // Connect an integration credential, then disconnect back to unauthenticated -> logs once more
+    mock.setActiveCredential({ id: "cred_1", key: "nw-key-1" })
+    mock.eventBus.emit({
+      type: "credential.switched",
+      data: { integrationID: "neuralwatt", credentialID: "cred_1" },
+    })
+    await new Promise((r) => setTimeout(r, 30))
+    assert.equal(publicWarnings().length, 1)
+
+    mock.setActiveCredential(undefined)
+    mock.eventBus.emit({
+      type: "credential.switched",
+      data: { integrationID: "neuralwatt", credentialID: null },
+    })
+    await new Promise((r) => setTimeout(r, 30))
+    assert.equal(publicWarnings().length, 2)
+
+    await cleanup?.()
+  })
 })
