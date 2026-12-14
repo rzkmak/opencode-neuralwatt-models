@@ -8,7 +8,7 @@
 
 ## 1. Objective
 
-Harden the package for npm/Git and local directory installation in OpenCode 2, document installation, configuration, and troubleshooting in `README.md`, add an automated `bun pm pack` tarball smoke check, and execute live End-to-End verification against OpenCode 2.
+Harden the package for npm/Git and local directory installation in OpenCode 2, document installation, configuration, and troubleshooting in `README.md`, add an automated `npm pack` tarball smoke check, and execute live End-to-End verification against OpenCode 2.
 
 ---
 
@@ -20,7 +20,7 @@ Harden the package for npm/Git and local directory installation in OpenCode 2, d
 | --- | --- |
 | `package.json` | Finalize `name`, `version`, `description`, `license`, `repository`, `keywords`, `files`, `exports`, and `verify:pack` script. Verify `@opencode/plugin` and `effect` are NOT bundled. |
 | `README.md` | User-facing guide: quick start (auto-discovery, local directory in `opencode.jsonc`, `opencode plugin add`), configuration options table, reasoning effort `#variant` examples, auth & caching behavior, troubleshooting. |
-| `scripts/verify-pack.ts` | Automated check that runs `bun pm pack`, unpacks the tarball into a temp directory, verifies `package.json` exports & `files` list, imports the entrypoint, and asserts `default.id === "neuralwatt.models"` and `typeof default.setup === "function"`. |
+| `scripts/verify-pack.ts` | Automated check that runs `npm pack`, unpacks the tarball into a temp directory, verifies `package.json` exports & `files` list, imports the entrypoint, and asserts `default.id === "neuralwatt.models"` and `typeof default.setup === "function"`. |
 
 ### 2.2 Out of Scope
 
@@ -49,7 +49,7 @@ Harden the package for npm/Git and local directory installation in OpenCode 2, d
 ### 3.2 Tarball Smoke Verification (`scripts/verify-pack.ts`)
 
 Must assert:
-- `bun pm pack` succeeds and produces a tarball containing `package.json` and `src/*.ts` (and does **not** include `test/`, `spec/`, `node_modules/`, or bundled copies of `effect` / `@opencode/plugin`).
+- `npm pack` succeeds and produces a tarball containing `package.json` and `src/*.ts` (and does **not** include `test/`, `spec/`, `node_modules/`, or bundled copies of `effect` / `@opencode/plugin`).
 - Importing the unpacked package entrypoint resolves `plugin.id === "neuralwatt.models"` and `typeof plugin.setup === "function"`.
 - Cleans up its temporary directory and generated `.tgz` file on exit.
 
@@ -70,5 +70,5 @@ Before merging PR 6, verify locally against an installed OpenCode 2 binary (`ope
 
 ## 5. Definition of Done
 
-- `bun run typecheck`, `bun test`, and `bun run verify:pack` all pass cleanly.
+- `npm run typecheck`, `npm test`, and `npm run verify:pack` all pass cleanly.
 - All 6 E2E checklist items pass against OpenCode 2 and results are recorded in the PR description.

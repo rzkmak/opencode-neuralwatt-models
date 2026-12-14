@@ -8,7 +8,7 @@
 
 ## 1. Objective
 
-Establish a type-safe, Bun-tested TypeScript package skeleton conforming to OpenCode 2's plugin package conventions, define the NeuralWatt API and cache data contracts, and implement safe `ctx.options` parsing with defaults and validation.
+Establish a type-safe, Node 24 (`node --test`) TypeScript package skeleton managed with `npm` conforming to OpenCode 2's plugin package conventions, define the NeuralWatt API and cache data contracts, and implement safe `ctx.options` parsing with defaults and validation.
 
 ---
 
@@ -19,7 +19,7 @@ Establish a type-safe, Bun-tested TypeScript package skeleton conforming to Open
 | File | Responsibility |
 | --- | --- |
 | `package.json` | ESM package metadata, `"exports": { ".": "./src/index.ts" }`, `"@opencode/plugin": "^2.5.1"`, scripts (`typecheck`, `test`). |
-| `tsconfig.json` | Strict TypeScript config (`moduleResolution: "bundler"`, `strict: true`, `noUncheckedIndexedAccess: true`, `noEmit: true`). |
+| `tsconfig.json` | Strict TypeScript config (`module: "NodeNext"`, `moduleResolution: "NodeNext"`, `allowImportingTsExtensions: true`, `erasableSyntaxOnly: true`, `strict: true`, `noUncheckedIndexedAccess: true`, `noEmit: true`). |
 | `.gitignore` | Ignore `node_modules/`, `dist/`, `*.tgz`, `.DS_Store`. |
 | `src/types.ts` | TypeScript interfaces for `NeuralwattModelsResponse`, `NeuralwattModel`, `CachedCatalogEntry`, `ResolvedPluginOptions`, and `Logger`. |
 | `src/config.ts` | `DEFAULT_OPTIONS`, `parseOptions(rawOptions, logger?)`, and `deriveProviderBaseUrl(modelsUrl)`. |
@@ -103,6 +103,6 @@ export interface Logger {
 4. `deriveProviderBaseUrl` handles standard URLs, trailing slashes, and custom proxy path prefixes.
 
 ### Definition of Done
-- `bun install`, `bun run typecheck`, and `bun test` pass cleanly.
+- `npm install`, `npm run typecheck`, and `npm test` pass cleanly.
 - Fixture JSON parses cleanly and matches `NeuralwattModelsResponse`.
 - No runtime dependencies added beyond `@opencode/plugin`.

@@ -24,12 +24,12 @@ flowchart LR
 
 | PR | Spec Document | Scope | Primary Files | Verification |
 | --- | --- | --- | --- | --- |
-| **PR 1** | [pr-01-project-scaffold-and-config.md](./pr-01-project-scaffold-and-config.md) | Package scaffold, NeuralWatt/cache TypeScript types, `ctx.options` parser, live API fixture | `package.json`, `tsconfig.json`, `src/types.ts`, `src/config.ts`, `test/fixtures/neuralwatt-models.json`, `test/config.test.ts` | `bun test`, `tsc --noEmit` |
+| **PR 1** | [pr-01-project-scaffold-and-config.md](./pr-01-project-scaffold-and-config.md) | Package scaffold, NeuralWatt/cache TypeScript types, `ctx.options` parser, live API fixture | `package.json`, `tsconfig.json`, `src/types.ts`, `src/config.ts`, `test/fixtures/neuralwatt-models.json`, `test/config.test.ts` | `npm test`, `npm run typecheck` |
 | **PR 2** | [pr-02-model-mapper-and-filters.md](./pr-02-model-mapper-and-filters.md) | Exclusion filters, `Model.Info` field mapping, reasoning `variants`/`settings`, optional `experimental.speed` | `src/mapper.ts`, `test/mapper.test.ts` | Fixture-driven unit tests |
 | **PR 3** | [pr-03-auth-and-http-client.md](./pr-03-auth-and-http-client.md) | OpenCode 2 `ctx.integration.connection` token resolution, account cache key hashing, bounded `/v1/models` HTTP client | `src/auth.ts`, `src/client.ts`, `test/auth.test.ts`, `test/client.test.ts` | Mock integration & stubbed `fetch` tests |
 | **PR 4** | [pr-04-storage-cache-and-sync-engine.md](./pr-04-storage-cache-and-sync-engine.md) | `ctx.storage` durable cache, SWR startup, `304 Not Modified`, stale-on-error, corrupt recovery, refresh coalescing | `src/cache.ts`, `src/sync.ts`, `test/cache.test.ts`, `test/sync.test.ts` | Resilience & concurrency unit tests |
 | **PR 5** | [pr-05-provider-transform-and-plugin-lifecycle.md](./pr-05-provider-transform-and-plugin-lifecycle.md) | Local-Wins `ctx.provider.transform`, provider bootstrap, `Plugin.define` entrypoint, event subscriptions, cleanup | `src/transform.ts`, `src/index.ts`, `test/transform.test.ts`, `test/plugin.test.ts` | Mock OpenCode 2 `Context` integration tests |
-| **PR 6** | [pr-06-e2e-verification-and-packaging.md](./pr-06-e2e-verification-and-packaging.md) | Tarball packaging verification, user documentation (`README.md`), OpenCode 2 live E2E verification | `README.md`, `package.json` polish, `scripts/verify-pack.ts` | `bun pm pack` smoke test + OpenCode 2 live checks |
+| **PR 6** | [pr-06-e2e-verification-and-packaging.md](./pr-06-e2e-verification-and-packaging.md) | Tarball packaging verification, user documentation (`README.md`), OpenCode 2 live E2E verification | `README.md`, `package.json` polish, `scripts/verify-pack.ts` | `npm pack` smoke test + OpenCode 2 live checks |
 
 ---
 

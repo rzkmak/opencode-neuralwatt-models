@@ -35,7 +35,7 @@ Implement the pure, deterministic transformation pipeline that filters NeuralWat
 
 ```ts
 import type { Model, Provider } from "@opencode/plugin"
-import type { NeuralwattModel, ResolvedPluginOptions } from "./types.js"
+import type { NeuralwattModel, ResolvedPluginOptions } from "./types.ts"
 
 export function isEligibleChatModel(
   model: NeuralwattModel,
@@ -142,5 +142,5 @@ Construct each record using OpenCode 2's branded schema helpers from `@opencode/
 7. **No `-flex` synthesis:** `gemma-4-31b` never produces a `gemma-4-31b-flex` entry.
 
 ### Definition of Done
-- `bun run typecheck` confirms mapped objects strictly satisfy `Model.Info` from `@opencode/plugin`.
+- `npm run typecheck` confirms mapped objects strictly satisfy `Model.Info` from `@opencode/plugin`.
 - All unit tests pass without network access.

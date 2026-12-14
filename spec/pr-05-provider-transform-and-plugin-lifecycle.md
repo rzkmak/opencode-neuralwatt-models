@@ -35,7 +35,7 @@ Implement the synchronous, replayable `ctx.provider.transform` merge logic (`src
 
 ```ts
 import { Integration, type Model, type Plugin, Provider } from "@opencode/plugin"
-import type { ResolvedPluginOptions } from "./types.js"
+import type { ResolvedPluginOptions } from "./types.ts"
 
 type ProviderEditor = Parameters<Parameters<Plugin.Context["provider"]["transform"]>[0]>[0]
 
@@ -129,5 +129,5 @@ import { Plugin, Provider } from "@opencode/plugin"
 7. **Fail-open startup:** Network rejection + empty cache still completes `setup(ctx)` cleanly without throwing.
 
 ### Definition of Done
-- `bun run typecheck` and `bun test` pass with 100% green unit & integration suites.
+- `npm run typecheck` and `npm test` pass with 100% green unit & integration suites.
 - Default export matches `Plugin.define({ id: "neuralwatt.models", setup })` from `@opencode/plugin`.

@@ -35,7 +35,7 @@ Implement OpenCode 2's plugin-scoped `ctx.storage` cache layer (`src/cache.ts`) 
 
 ```ts
 import type { Plugin } from "@opencode/plugin"
-import type { CachedCatalogEntry, Logger } from "./types.js"
+import type { CachedCatalogEntry, Logger } from "./types.ts"
 
 export const CACHE_KEY_PREFIX = "models/v1/"
 
@@ -129,4 +129,4 @@ export interface CatalogSyncDeps {
 8. **Shutdown abort:** Aborting `shutdownSignal` cancels in-flight refresh and suppresses `onSnapshotUpdated`.
 
 ### Definition of Done
-- `bun run typecheck` and `bun test` pass with deterministic fake clocks and zero real network I/O.
+- `npm run typecheck` and `npm test` pass with deterministic fake clocks and zero real network I/O.

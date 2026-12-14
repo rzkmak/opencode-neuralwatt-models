@@ -84,14 +84,16 @@ Export a testable factory (`createNeuralwattPlugin(deps?)`) alongside `export de
 
 ## 5. Toolchain, Testing & Verification
 
-Use **Bun** for dependency management, typechecking, testing, and packaging checks:
+Use **npm** and **Node.js 24+** (`node --test` with native TypeScript execution) for dependency management, typechecking, testing, and packaging checks:
 
 ```bash
-bun install
-bun run typecheck   # tsc --noEmit (strict: true, noUncheckedIndexedAccess: true)
-bun test            # fast, deterministic unit & mock-context tests (0 real network calls)
-bun run verify:pack # PR 6: validates bun pm pack tarball contents & entrypoint import
+npm install
+npm run typecheck   # tsc --noEmit (strict: true, noUncheckedIndexedAccess: true)
+npm test            # node --test (fast, deterministic unit & mock-context tests; 0 real network calls)
+npm run verify:pack # PR 6: validates npm pack tarball contents & entrypoint import
 ```
+
+- Use erasable TypeScript syntax (`erasableSyntaxOnly: true`) and explicit `.ts` relative imports (`allowImportingTsExtensions: true`) so files run directly in both Node 24 (`node --test`) and OpenCode 2 without a build step.
 
 ### Testing Standards
 
@@ -119,4 +121,4 @@ opencode run --model neuralwatt/qwen-3.8-27b-flex#medium "Reply with OK"
 - Create one focused branch per PR from `master` (e.g. `feat/pr-01-scaffold-and-config`).
 - Keep PRs small (~150–350 LOC excluding fixtures) and strictly aligned to the PR's spec and Definition of Done.
 - Use **Conventional Commits**: `<type>(<scope>): <imperative lowercase summary>` (e.g. `feat(mapper): map reasoning effort variants`), header ≤ 72 chars (prefer ≤ 50), no trailing period, and no AI attribution trailers.
-- Before committing or opening a PR, verify `bun run typecheck` and `bun test` pass with a clean `git diff`.
+- Before committing or opening a PR, verify `npm run typecheck` and `npm test` pass with a clean `git diff`.

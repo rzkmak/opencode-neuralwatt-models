@@ -143,5 +143,5 @@ export async function fetchNeuralwattModels(input: FetchModelsInput): Promise<Fe
 7. `500`, network rejection, and invalid JSON (`{}` or malformed text) return structured errors without throwing.
 
 ### Definition of Done
-- `bun run typecheck` and `bun test` pass cleanly.
+- `npm run typecheck` and `npm test` pass cleanly.
 - Zero secrets appear in any error message or return value other than `ResolvedAuth.token`.
