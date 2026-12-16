@@ -4,12 +4,12 @@ An **OpenCode 2** server plugin (`id: "neuralwatt.models"`) that synchronizes Ne
 
 ## Why This Plugin?
 
-OpenCode populates built-in providers from the static `models.dev` catalog, which creates two major gaps for NeuralWatt users:
+OpenCode populates built-in providers from the static `models.dev` catalog, which leaves two gaps for NeuralWatt users:
 
-- **Delayed access to latest & preview models:** `models.dev` typically does not include NeuralWatt's **preview** models (especially account-gated previews) and lags behind new releases, leaving a delay between when models go live on NeuralWatt and when they become usable in OpenCode.
-- **Generic discovery cannot differentiate NeuralWatt's model tiers:** A generic OpenAI-compatible `/v1/models` integration cannot tell apart standard models, discounted **`-flex`** and **`-speed`** tiers, account-gated **preview** models, or non-chat decision endpoints (`bison-1`, `mammoth-1`, `nw-decision`)—nor does it map NeuralWatt's per-model reasoning effort controls, prompt/output token limits, or pricing metadata.
+- **Missing previews and release lag:** `models.dev` omits NeuralWatt's account-gated **preview** models and lags behind new releases.
+- **No tier or metadata awareness:** A generic OpenAI-compatible `/v1/models` integration does not distinguish standard models, discounted **`-flex`** and **`-speed`** tiers, or non-chat decision endpoints (`bison-1`, `mammoth-1`, `nw-decision`). It also omits per-model reasoning effort controls, prompt/output token limits, and pricing metadata.
 
-This plugin queries NeuralWatt's live `/v1/models` API directly using your OpenCode `neuralwatt` credential so newly released, preview, `-flex`, and `-speed` models appear immediately with accurate metadata.
+This plugin queries NeuralWatt's live `/v1/models` API with your OpenCode `neuralwatt` credential so newly released, preview, `-flex`, and `-speed` models appear with current metadata.
 
 ## What It Does
 
@@ -107,12 +107,12 @@ Clone or copy this repository into your global or project OpenCode plugins direc
 
 Credentials are resolved in the following precedence order:
 
-1. **OpenCode `neuralwatt` Integration Credential** (`ctx.integration.connection.active("neuralwatt")` + `resolve()`), automatically supporting API keys, OAuth, and env connections linked in OpenCode.
+1. **OpenCode `neuralwatt` Integration Credential** (`ctx.integration.connection.active("neuralwatt")` + `resolve()`): supports API keys, OAuth, and env connections linked in OpenCode.
 2. **Provider Config Key** (`providers.neuralwatt.settings.apiKey` in `opencode.json(c)`).
 3. **Environment Variable** (`NEURALWATT_API_KEY`).
 4. **Unauthenticated Public Fallback** (fetches public models including `-flex`, with a warning that gated Preview models are not unlocked).
 
-- Switching or updating your `neuralwatt` credential in OpenCode automatically triggers a live catalog refresh and `ctx.provider.reload()`—no server restart required.
+- Switching or updating your `neuralwatt` credential in OpenCode triggers a live catalog refresh and `ctx.provider.reload()` without restarting the server.
 - Cached catalogs are stored in OpenCode's plugin-scoped `ctx.storage` keyed by opaque credential ID or truncated SHA-256 hash; raw tokens are never logged or stored.
 
 ## Usage

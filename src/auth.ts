@@ -33,7 +33,7 @@ export async function resolveNeuralwattAuth(
 ): Promise<ResolvedAuth> {
   const env = options.env ?? process.env
 
-  // 1. Active credential already linked/inserted in OpenCode's neuralwatt integration
+  // 1. Active OpenCode neuralwatt integration credential
   try {
     const connection = await integration.connection.active("neuralwatt")
     if (connection) {

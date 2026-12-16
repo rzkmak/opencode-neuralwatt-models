@@ -121,7 +121,6 @@ describe("CatalogSyncEngine", () => {
     assert.equal(initial.source, "cache-stale")
     assert.equal(initial.models[0]?.id, "old-model")
 
-    // Unblock background fetch and assert callback fires with fresh models
     releaseFetch()
     const refreshed = await updatedPromise
     assert.equal(refreshed.source, "network")

@@ -89,7 +89,6 @@ export class CatalogSyncEngine {
         source: "cache-stale",
       }
       if (!opts.deferBackgroundRefresh) {
-        // Trigger non-blocking background refresh
         void this.refresh({ force: true }).catch(() => {
           // Errors are already logged inside refresh
         })

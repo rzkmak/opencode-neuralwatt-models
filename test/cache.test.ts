@@ -66,7 +66,6 @@ describe("CatalogCache", () => {
     assert.equal(freshRead.fresh, true)
     assert.deepEqual(freshRead.entry, entry)
 
-    // Advance past 60s TTL
     currentTime += 60_000
     const staleRead = await cache.read("cred:1", 60)
     assert.ok(staleRead)
